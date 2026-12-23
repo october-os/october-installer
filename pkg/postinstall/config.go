@@ -52,19 +52,22 @@ func setupConfigForUsers(users []user.User) error {
 
 		octoberConfigDir := fmt.Sprintf("%s/.config/october-config", u.Homepath)
 
-		// Creating the whole path since we need those folders
-		createDirCmd := fmt.Sprintf("mkdir -p %s/.config/wal/templates", u.Homepath)
-		copyCmd := fmt.Sprintf("cp -r /october-temp/october-config %s/.config", u.Homepath)
+		// Create .config dir since it's not there yet
+		createConfigDirCmd := fmt.Sprintf("mkdir -p %s/.config", u.Homepath)
+		// Copy over the October Linux configuration folder
+		copyCmd := fmt.Sprintf("cp -r /october-temp/october-config %s/.config/october-config", u.Homepath)
+		// Add a placeholder Hyprland Noctalia color theme to prevent missing file error on first boot
+		createPlaceholderNoctaliaHyprlandThemeCmd := fmt.Sprintf("touch %s/hypr/noctalia.lua", octoberConfigDir)
 		chownCmd := fmt.Sprintf("chown -R %s:%s %s/.config", u.Username, u.Username, u.Homepath)
 		runSetup := fmt.Sprintf("sudo -u %s %s/scripts/setup.sh", u.Username, octoberConfigDir)
 
-		if err := arch_chroot.Run(createDirCmd, copyCmd, chownCmd, runSetup); err != nil {
-			return err
-		}
-
-		copyHyprPreRender := fmt.Sprintf("sudo -u %s cp %s/pre-rendered-templates/colors.lua %s/hypr/base", u.Username, octoberConfigDir, octoberConfigDir)
-		copyQuickshellPreRender := fmt.Sprintf("sudo -u %s cp %s/pre-rendered-templates/Theme.qml %s/quickshell/theme", u.Username, octoberConfigDir, octoberConfigDir)
-		if err := arch_chroot.Run(copyHyprPreRender, copyQuickshellPreRender); err != nil {
+		if err := arch_chroot.Run(
+			createConfigDirCmd,
+			copyCmd,
+			createPlaceholderNoctaliaHyprlandThemeCmd,
+			chownCmd,
+			runSetup,
+		); err != nil {
 			return err
 		}
 	}
