@@ -1,6 +1,7 @@
 package keyring
 
 import (
+	"github.com/october-os/october-installer/pkg/pipeline"
 	"github.com/october-os/october-installer/pkg/utils"
 )
 
@@ -13,7 +14,7 @@ var commandExecutor = utils.NewCommandExecutor
 //
 // Can return error of type:
 //   - KeyringUpdateError
-func UpdateKeyRing() error {
+func UpdateKeyRing(_ *pipeline.Context) error {
 	cmd := commandExecutor("pacman", "-Sy", "--noconfirm", "archlinux-keyring")
 	if err := cmd.Run(); err != nil {
 		return KeyringUpdateError{err: err}

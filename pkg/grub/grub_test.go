@@ -6,6 +6,7 @@ import (
 
 	"github.com/october-os/october-installer/pkg/arch_chroot"
 	"github.com/october-os/october-installer/pkg/mocks"
+	"github.com/october-os/october-installer/pkg/pipeline"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -17,7 +18,7 @@ func TestInstallGrub(t *testing.T) {
 		mocks.CommandExecutorGot = []string{}
 	}()
 
-	err := InstallGrub()
+	err := InstallGrub(&pipeline.Context{})
 
 	assert.NoError(t, err)
 	assert.Len(t, mocks.CommandExecutorGot, 4, "InstallGrub should run 4 chroot commands")
@@ -44,7 +45,7 @@ func TestInstallGrubWithError(t *testing.T) {
 		mocks.ReturnError = false
 	}()
 
-	err := InstallGrub()
+	err := InstallGrub(&pipeline.Context{})
 
 	assert.Error(t, err)
 	assert.ErrorAs(t, err, &GrubError{}, "Error should be wrapped in a GrubError")

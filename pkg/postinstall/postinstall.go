@@ -5,6 +5,7 @@ import (
 	"os"
 
 	"github.com/october-os/october-installer/pkg/arch_chroot"
+	"github.com/october-os/october-installer/pkg/pipeline"
 )
 
 // Gets the list of packages that need to be installed
@@ -13,7 +14,7 @@ import (
 //
 // Can return errors of types :
 //   - PostInstallError
-func InstallOfficialPackages() error {
+func InstallOfficialPackages(_ *pipeline.Context) error {
 	packages, err := getPackageList(officialPackagesFilePath)
 	if err != nil {
 		return PostInstallError{err: err}
@@ -30,7 +31,9 @@ func InstallOfficialPackages() error {
 //
 // Can return errors of types :
 //   - PostInstallError
-func AddExtraPackages(ep ExtraPackages) error {
+func AddExtraPackages(ctx *pipeline.Context) error {
+	ep := ctx.Config.ExtraPackages
+
 	if len(ep.OfficialRepositories) > 0 {
 		if err := addPackages(officialPackagesFilePath, ep.OfficialRepositories); err != nil {
 			return PostInstallError{err: err}
@@ -52,7 +55,7 @@ func AddExtraPackages(ep ExtraPackages) error {
 //
 // Can return errors of types :
 //   - PostInstallError
-func InstallAurHelperAndPackages() error {
+func InstallAurHelperAndPackages(_ *pipeline.Context) error {
 	if err := activateBuilderAccount(); err != nil {
 		return err
 	}
@@ -81,7 +84,7 @@ func InstallAurHelperAndPackages() error {
 //
 // Can return errors of types :
 //   - PostInstallError
-func EnableMultilibRepo() error {
+func EnableMultilibRepo(_ *pipeline.Context) error {
 	command := "sed -i -e '/#\\[multilib\\]/,+1s/^#//' /etc/pacman.conf"
 	if err := arch_chroot.Run(command); err != nil {
 		return PostInstallError{err: err}
@@ -94,7 +97,7 @@ func EnableMultilibRepo() error {
 //
 // Can return errors of types:
 //   - PostInstallError
-func SetupSudo() error {
+func SetupSudo(_ *pipeline.Context) error {
 	if err := addWheelGroup(); err != nil {
 		return PostInstallError{err: err}
 	}
@@ -107,7 +110,7 @@ func SetupSudo() error {
 //
 // Can return errors of types:
 //   - PostInstallError
-func SetupBranding() error {
+func SetupBranding(_ *pipeline.Context) error {
 	isoFile, err := os.Open("/etc/os-release")
 	if err != nil {
 		return PostInstallError{err: err}
@@ -137,7 +140,7 @@ func SetupBranding() error {
 
 // EnableSystemdServices retrieves all the services from the services
 // file and enables them.
-func EnableSystemdServices() error {
+func EnableSystemdServices(_ *pipeline.Context) error {
 	services, err := getSystemdServices()
 	if err != nil {
 		return PostInstallError{err: err}

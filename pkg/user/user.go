@@ -1,5 +1,4 @@
-// Package user provides the struct representing a user that
-// needs to be created and the functions to create it in the newly
+// Package user provides the functions to create the users in the newly
 // installed system.
 package user
 
@@ -9,19 +8,12 @@ import (
 	"strings"
 
 	"github.com/october-os/october-installer/pkg/arch_chroot"
+	"github.com/october-os/october-installer/pkg/config"
+	"github.com/october-os/october-installer/pkg/pipeline"
 )
 
-// User represents a user that needs to be created.
-type User struct {
-	Username string `json:"username"`
-	Password string `json:"password"`
-	Homepath string `json:"homepath"`
-	Sudoer   bool   `json:"sudoer"`
-}
-
-// Validates if the user is a valid one or if it contains values that
-// aren't valid.
-func (u *User) Validate() error {
+// ValidateUser validates if the user is valid.
+func ValidateUser(u config.User) error {
 	if strings.TrimSpace(u.Username) == "" || strings.TrimSpace(u.Password) == "" {
 		return NewUserError{
 			err: errors.New("Can't create user with empty username or password"),
@@ -37,11 +29,11 @@ func (u *User) Validate() error {
 	return nil
 }
 
-// Sets the given password for the root user.
+// Sets the root password from the installation config.
 // Errors that can be returned:
 //   - NewUserError
-func SetRootPassword(password string) error {
-	password = strings.ReplaceAll(password, "$", "\\$")
+func SetRootPassword(ctx *pipeline.Context) error {
+	password := strings.ReplaceAll(ctx.Config.RootPassword, "$", "\\$")
 
 	command := fmt.Sprintf("echo %s | passwd -s", password)
 	if err := arch_chroot.Run(command); err != nil {
@@ -55,7 +47,7 @@ func SetRootPassword(password string) error {
 //
 // Errors that can be returned:
 //   - NewUserError
-func CreateUser(user *User) error {
+func CreateUser(user *config.User) error {
 	if err := userAdd(user); err != nil {
 		return NewUserError{err: err}
 	}
@@ -73,6 +65,20 @@ func CreateUser(user *User) error {
 	return nil
 }
 
+// CreateUsers creates all the users from the installation config.
+//
+// Errors that can be returned:
+//   - NewUserError
+func CreateUsers(ctx *pipeline.Context) error {
+	for _, u := range ctx.Config.Users {
+		if err := CreateUser(&u); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
 // Adds the user with the given username to the wheel group to make
 // it a sudoer inside the newly installed system.
 func addToSudoer(username string) error {
@@ -82,7 +88,7 @@ func addToSudoer(username string) error {
 
 // Runs useradd with the given username and homepath inside the newly
 // installed system.
-func userAdd(user *User) error {
+func userAdd(user *config.User) error {
 	if user.Homepath == "" {
 		user.Homepath = fmt.Sprintf("/home/%s", user.Username)
 	}

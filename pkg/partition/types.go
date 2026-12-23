@@ -9,6 +9,7 @@ import (
 	"strings"
 	"syscall"
 
+	"github.com/october-os/october-installer/pkg/config"
 	"github.com/october-os/october-installer/pkg/utils"
 )
 
@@ -60,16 +61,9 @@ var supportedPartitionSizeUnits = []string{
 	partitionSizeUnitYiB,
 }
 
-// Drive represents a drive that needs to have partitions added to it
-// Possible attributes values:
-// - Path: the full path of to drive (starting with '/dev/')
-type Drive struct {
-	Path       string      `json:"path"`
-	Append     bool        `json:"append"`
-	Partitions []Partition `json:"partitions"`
-}
-
-func (d *Drive) isCompatible() error {
+// isCompatible checks that the drive's partition table is GPT, which is
+// required to create partitions on it.
+func isCompatible(d config.Drive) error {
 	cmd := commandExecutor("lsblk", d.Path, "-dno", "pttype")
 	stdoutOutput, err := cmd.Output()
 	if err != nil {
@@ -81,57 +75,25 @@ func (d *Drive) isCompatible() error {
 	return nil
 }
 
-// Validate validates the attributes of a Drive struct
+// ValidateDrive validates the attributes of a Drive struct
 // Returns a PartitionError if validation fails
-func (d *Drive) Validate() error {
+func ValidateDrive(d config.Drive) error {
 	if !strings.HasPrefix(d.Path, "/dev/") {
 		return PartitionError{
 			err: errors.New("Drive validation: error=Path is in the wrong format: should start by '/dev/'"),
 		}
 	}
-	for _, partition := range d.Partitions {
-		if err := partition.Validate(); err != nil {
+	for _, p := range d.Partitions {
+		if err := validatePartition(p); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-// Partition represents a drive/disk partition that needs to be created
-// Possible attributes values:
-// - FileSystem: A file system present in the supportedFileSystems slice above, or default string value
-// - PartitionType: a GPT partition type present in the supportedGptPartitionTypes slice above
-// - MountPoint: an absolute Linux filesystem path, or string default value
-type Partition struct {
-	Size          PartitionSize `json:"size"`
-	FileSystem    string        `json:"fileSystem"`
-	PartitionType string        `json:"partitionType"`
-	MountPoint    string        `json:"mountPoint"`
-}
-
-// toSfdiskFormat transforms a partition into its sfdisk format
-// Returns a string
-//
-// Example:
-// "type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, size=1GiB"
-func (p *Partition) toSfdiskFormat() string {
-	partitionString := fmt.Sprintf("type=%s", p.PartitionType)
-	if p.Size.TakeRemaining {
-		partitionString += ", size=+"
-	} else {
-		partitionString += fmt.Sprintf(", size=%d%s", p.Size.Amount, p.Size.Unit)
-	}
-	return partitionString
-}
-
-// isSystemPartition determines whether the partition is a system partition or not
-func (p *Partition) isSystemPartition() bool {
-	return p.PartitionType == gptPartitionTypeEfi || p.PartitionType == gptPartitionTypeSwap || p.PartitionType == gptPartitionTypeRoot
-}
-
-// Validate validates the attributes of a Partition struct
+// validatePartition validates the attributes of a Partition struct
 // Returns a PartitionError if validation fails
-func (p *Partition) Validate() error {
+func validatePartition(p config.Partition) error {
 	if p.MountPoint != "" {
 		if !strings.HasPrefix(p.MountPoint, "/") {
 			return PartitionError{
@@ -171,23 +133,32 @@ func (p *Partition) Validate() error {
 		}
 	}
 
-	return p.Size.Validate()
+	return validatePartitionSize(p.Size)
 }
 
-// PartitionSize represents the size of a Partition
-// Possible attributes values:
-// Amount: any positive integer greater or equal 1, or int default value
-// Unit: a partition size unit present in the supportedPartitionSizeUnits slice above, or string default value
-// TakeRemaining: true/false, if false: Amount and Unit must not be default int/string values
-type PartitionSize struct {
-	Amount        int    `json:"amount"`
-	Unit          string `json:"unit"`
-	TakeRemaining bool   `json:"takeRemaining"`
+// toSfdiskFormat transforms a partition into its sfdisk format
+// Returns a string
+//
+// Example:
+// "type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B, size=1GiB"
+func toSfdiskFormat(p config.Partition) string {
+	partitionString := fmt.Sprintf("type=%s", p.PartitionType)
+	if p.Size.TakeRemaining {
+		partitionString += ", size=+"
+	} else {
+		partitionString += fmt.Sprintf(", size=%d%s", p.Size.Amount, p.Size.Unit)
+	}
+	return partitionString
 }
 
-// Validate validates the attributes of a PartitionSize struct
+// isSystemPartition determines whether the partition is a system partition or not
+func isSystemPartition(p config.Partition) bool {
+	return p.PartitionType == gptPartitionTypeEfi || p.PartitionType == gptPartitionTypeSwap || p.PartitionType == gptPartitionTypeRoot
+}
+
+// validatePartitionSize validates the attributes of a PartitionSize struct
 // Returns a PartitionError if validation fails
-func (p *PartitionSize) Validate() error {
+func validatePartitionSize(p config.PartitionSize) error {
 	if p.TakeRemaining == false && (p.Amount == 0 || p.Unit == "") {
 		return PartitionError{
 			err: errors.New("PartitionSize validation: error=TakeRemaining is false but Amount and/or Unit are not defined"),
@@ -218,7 +189,7 @@ func (p *PartitionSize) Validate() error {
 // Partition: the Partition that was created
 // SfdiskJsonPartition: the SfdiskJsonPartition that represents the createdPartition on the system
 type CreatedPartition struct {
-	Partition           Partition
+	Partition           config.Partition
 	SfdiskJsonPartition SfdiskJsonPartition
 }
 

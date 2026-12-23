@@ -3,6 +3,7 @@ package fstab
 import (
 	"os"
 
+	"github.com/october-os/october-installer/pkg/pipeline"
 	"github.com/october-os/october-installer/pkg/utils"
 )
 
@@ -16,7 +17,7 @@ var fstabPath string = "/mnt/etc/fstab"
 //
 // Can return errors of type:
 //   - FstabError
-func GenerateFstab() error {
+func GenerateFstab(_ *pipeline.Context) error {
 	if err := genfstab(); err != nil {
 		return FstabError{
 			err: err,

@@ -4,7 +4,8 @@ import (
 	"fmt"
 
 	"github.com/october-os/october-installer/pkg/arch_chroot"
-	"github.com/october-os/october-installer/pkg/user"
+	"github.com/october-os/october-installer/pkg/config"
+	"github.com/october-os/october-installer/pkg/pipeline"
 )
 
 const octoberConfigRepo string = "https://github.com/october-os/october-config.git"
@@ -14,14 +15,14 @@ const octoberConfigRepo string = "https://github.com/october-os/october-config.g
 //
 // Can return errors of type :
 //   - PostInstallError
-func AddConfigForUsers(users []user.User) error {
+func AddConfigForUsers(ctx *pipeline.Context) error {
 	if err := cloneRepoToTemp(); err != nil {
 		return PostInstallError{
 			err: err,
 		}
 	}
 
-	if err := setupConfigForUsers(users); err != nil {
+	if err := setupConfigForUsers(ctx.Config.Users); err != nil {
 		return PostInstallError{
 			err: err,
 		}
@@ -44,7 +45,7 @@ func AddConfigForUsers(users []user.User) error {
 
 // Goes through all the users and configures
 // the config for each user.
-func setupConfigForUsers(users []user.User) error {
+func setupConfigForUsers(users []config.User) error {
 	for _, u := range users {
 		if u.Homepath == "" {
 			u.Homepath = fmt.Sprintf("/home/%s", u.Username)

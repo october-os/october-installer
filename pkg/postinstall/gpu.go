@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/jaypipes/ghw"
+	"github.com/october-os/october-installer/pkg/pipeline"
 )
 
 // Packages for each brand
@@ -29,7 +30,7 @@ type gpuInfo struct {
 
 // Chooses which packages should be installed for the system's GPU information
 // Can return error type: PostInstallError
-func BestEffortGPUDrivers() error {
+func BestEffortGPUDrivers(_ *pipeline.Context) error {
 	gpuInfo, err := getGPUInfo()
 	if err != nil {
 		return &PostInstallError{err: err}

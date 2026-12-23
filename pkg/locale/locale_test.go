@@ -5,7 +5,9 @@ import (
 	"testing"
 
 	"github.com/october-os/october-installer/pkg/arch_chroot"
+	"github.com/october-os/october-installer/pkg/config"
 	"github.com/october-os/october-installer/pkg/mocks"
+	"github.com/october-os/october-installer/pkg/pipeline"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -57,7 +59,8 @@ func TestGenerateLocales(t *testing.T) {
 		mocks.CommandExecutorGot = []string{}
 	}()
 
-	err := GenerateLocales("en_US.UTF-8")
+	ctx := &pipeline.Context{Config: config.Installation{Locale: "en_US.UTF-8"}}
+	err := GenerateLocales(ctx)
 
 	assert.NoError(t, err)
 	assert.Len(t, mocks.CommandExecutorGot, 1)
@@ -84,7 +87,8 @@ func TestGenerateLocalesError(t *testing.T) {
 		mocks.ReturnError = false
 	}()
 
-	err := GenerateLocales("en_US.UTF-8")
+	ctx := &pipeline.Context{Config: config.Installation{Locale: "en_US.UTF-8"}}
+	err := GenerateLocales(ctx)
 
 	assert.Error(t, err)
 	assert.ErrorAs(t, err, &LocaleError{})

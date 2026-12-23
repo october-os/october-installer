@@ -8,14 +8,15 @@ import (
 	"strings"
 
 	"github.com/october-os/october-installer/pkg/arch_chroot"
+	"github.com/october-os/october-installer/pkg/pipeline"
 )
 
 // Sets timezone up inside the new install.
 //
 // Can return error types:
 //   - TimezoneError
-func SetTime(timezone string) error {
-	command := fmt.Sprintf("ln -sf /usr/share/zoneinfo/%s /etc/localtime", timezone)
+func SetTime(ctx *pipeline.Context) error {
+	command := fmt.Sprintf("ln -sf /usr/share/zoneinfo/%s /etc/localtime", ctx.Config.Timezone)
 	if err := arch_chroot.Run(command); err != nil {
 		return TimezoneError{err: err}
 	}
@@ -30,7 +31,7 @@ func SetTime(timezone string) error {
 //
 // Can return error types:
 //   - TimezoneError
-func SetHwClock() error {
+func SetHwClock(_ *pipeline.Context) error {
 	command := "hwclock --systohc"
 	if err := arch_chroot.Run(command); err != nil {
 		return TimezoneError{err: err}

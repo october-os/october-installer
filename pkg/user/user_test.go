@@ -6,7 +6,9 @@ import (
 	"testing"
 
 	"github.com/october-os/october-installer/pkg/arch_chroot"
+	"github.com/october-os/october-installer/pkg/config"
 	"github.com/october-os/october-installer/pkg/mocks"
+	"github.com/october-os/october-installer/pkg/pipeline"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -19,67 +21,67 @@ func archChrootCommandBuilder(command string) string {
 // ----- Validate tests (no mocking needed) -----
 
 func TestValidateHappy(t *testing.T) {
-	u := &User{
+	u := &config.User{
 		Username: "testuser",
 		Password: "P@ssw0rd",
 		Homepath: "/home/testuser",
 		Sudoer:   true,
 	}
-	assert.Nil(t, u.Validate())
+	assert.Nil(t, ValidateUser(*u))
 }
 
 func TestValidateEmptyUsername(t *testing.T) {
-	u := &User{
+	u := &config.User{
 		Username: "",
 		Password: "P@ssw0rd",
 	}
-	err := u.Validate()
+	err := ValidateUser(*u)
 	assert.Error(t, err)
 	var newErr NewUserError
 	assert.ErrorAs(t, err, &newErr)
 }
 
 func TestValidateWhitespaceUsername(t *testing.T) {
-	u := &User{
+	u := &config.User{
 		Username: "   ",
 		Password: "P@ssw0rd",
 	}
-	err := u.Validate()
+	err := ValidateUser(*u)
 	assert.Error(t, err)
 	var newErr NewUserError
 	assert.ErrorAs(t, err, &newErr)
 }
 
 func TestValidateEmptyPassword(t *testing.T) {
-	u := &User{
+	u := &config.User{
 		Username: "testuser",
 		Password: "",
 	}
-	err := u.Validate()
+	err := ValidateUser(*u)
 	assert.Error(t, err)
 	var newErr NewUserError
 	assert.ErrorAs(t, err, &newErr)
 }
 
 func TestValidateRelativeHomepath(t *testing.T) {
-	u := &User{
+	u := &config.User{
 		Username: "testuser",
 		Password: "P@ssw0rd",
 		Homepath: "home/testuser",
 	}
-	err := u.Validate()
+	err := ValidateUser(*u)
 	assert.Error(t, err)
 	var newErr NewUserError
 	assert.ErrorAs(t, err, &newErr)
 }
 
 func TestValidateNoHomepath(t *testing.T) {
-	u := &User{
+	u := &config.User{
 		Username: "testuser",
 		Password: "P@ssw0rd",
 		Homepath: "",
 	}
-	assert.Nil(t, u.Validate())
+	assert.Nil(t, ValidateUser(*u))
 }
 
 // ----- SetRootPassword tests -----
@@ -92,7 +94,8 @@ func TestSetRootPassword(t *testing.T) {
 		mocks.CommandExecutorGot = []string{}
 	}()
 
-	err := SetRootPassword("S3cret")
+	ctx := &pipeline.Context{Config: config.Installation{RootPassword: "S3cret"}}
+	err := SetRootPassword(ctx)
 	assert.NoError(t, err)
 	assert.Len(t, mocks.CommandExecutorGot, 1)
 	assert.Equal(
@@ -110,7 +113,8 @@ func TestSetRootPasswordEscapesDollar(t *testing.T) {
 		mocks.CommandExecutorGot = []string{}
 	}()
 
-	err := SetRootPassword("P$as$s")
+	ctx := &pipeline.Context{Config: config.Installation{RootPassword: "P$as$s"}}
+	err := SetRootPassword(ctx)
 	assert.NoError(t, err)
 	assert.Len(t, mocks.CommandExecutorGot, 1)
 	assert.Equal(
@@ -130,7 +134,8 @@ func TestSetRootPasswordError(t *testing.T) {
 		mocks.ReturnError = false
 	}()
 
-	err := SetRootPassword("S3cret")
+	ctx := &pipeline.Context{Config: config.Installation{RootPassword: "S3cret"}}
+	err := SetRootPassword(ctx)
 	assert.Error(t, err)
 	var newErr NewUserError
 	assert.ErrorAs(t, err, &newErr)
@@ -147,7 +152,7 @@ func TestCreateUserNonSudoer(t *testing.T) {
 		mocks.CommandExecutorGot = []string{}
 	}()
 
-	u := &User{
+	u := &config.User{
 		Username: "testuser",
 		Password: "S3cret",
 		Homepath: "/home/testuser",
@@ -176,7 +181,7 @@ func TestCreateUserSudoer(t *testing.T) {
 		mocks.CommandExecutorGot = []string{}
 	}()
 
-	u := &User{
+	u := &config.User{
 		Username: "testuser",
 		Password: "S3cret",
 		Homepath: "/home/testuser",
@@ -210,7 +215,7 @@ func TestCreateUserDefaultHomepath(t *testing.T) {
 		mocks.CommandExecutorGot = []string{}
 	}()
 
-	u := &User{
+	u := &config.User{
 		Username: "testuser",
 		Password: "S3cret",
 		Homepath: "",
@@ -240,7 +245,7 @@ func TestCreateUserEscapesPassword(t *testing.T) {
 		mocks.CommandExecutorGot = []string{}
 	}()
 
-	u := &User{
+	u := &config.User{
 		Username: "testuser",
 		Password: "P@$w@rd$",
 		Homepath: "/home/testuser",
@@ -266,7 +271,7 @@ func TestCreateUserError(t *testing.T) {
 		mocks.ReturnError = false
 	}()
 
-	u := &User{
+	u := &config.User{
 		Username: "testuser",
 		Password: "S3cret",
 		Homepath: "/home/testuser",
@@ -280,6 +285,79 @@ func TestCreateUserError(t *testing.T) {
 	assert.Len(t, mocks.CommandExecutorGot, 1)
 }
 
+// ----- CreateUsers tests -----
+
+func TestCreateUsers(t *testing.T) {
+	originalExecutor := arch_chroot.CommandExecutor
+	arch_chroot.CommandExecutor = mocks.NewCommandExecutorMock
+	defer func() {
+		arch_chroot.CommandExecutor = originalExecutor
+		mocks.CommandExecutorGot = []string{}
+	}()
+
+	ctx := &pipeline.Context{Config: config.Installation{Users: []config.User{
+		{Username: "testuser", Password: "S3cret", Homepath: "/home/testuser"},
+		{Username: "seconduser", Password: "S3cret", Homepath: "/home/seconduser"},
+	}}}
+
+	assert.NoError(t, CreateUsers(ctx))
+	assert.Len(t, mocks.CommandExecutorGot, 4)
+	assert.Equal(
+		t,
+		archChrootCommandBuilder("useradd -m testuser -d /home/testuser"),
+		mocks.CommandExecutorGot[0],
+	)
+	assert.Equal(
+		t,
+		archChrootCommandBuilder("echo S3cret | passwd testuser -s"),
+		mocks.CommandExecutorGot[1],
+	)
+	assert.Equal(
+		t,
+		archChrootCommandBuilder("useradd -m seconduser -d /home/seconduser"),
+		mocks.CommandExecutorGot[2],
+	)
+	assert.Equal(
+		t,
+		archChrootCommandBuilder("echo S3cret | passwd seconduser -s"),
+		mocks.CommandExecutorGot[3],
+	)
+}
+
+func TestCreateUsersError(t *testing.T) {
+	originalExecutor := arch_chroot.CommandExecutor
+	arch_chroot.CommandExecutor = mocks.NewCommandExecutorMock
+	mocks.ReturnError = true
+	defer func() {
+		arch_chroot.CommandExecutor = originalExecutor
+		mocks.CommandExecutorGot = []string{}
+		mocks.ReturnError = false
+	}()
+
+	ctx := &pipeline.Context{Config: config.Installation{Users: []config.User{
+		{Username: "testuser", Password: "S3cret", Homepath: "/home/testuser"},
+		{Username: "seconduser", Password: "S3cret", Homepath: "/home/seconduser"},
+	}}}
+
+	err := CreateUsers(ctx)
+	assert.Error(t, err)
+	var newErr NewUserError
+	assert.ErrorAs(t, err, &newErr)
+	assert.Len(t, mocks.CommandExecutorGot, 1, "should stop at the first failing user")
+}
+
+func TestCreateUsersNoUsers(t *testing.T) {
+	originalExecutor := arch_chroot.CommandExecutor
+	arch_chroot.CommandExecutor = mocks.NewCommandExecutorMock
+	defer func() {
+		arch_chroot.CommandExecutor = originalExecutor
+		mocks.CommandExecutorGot = []string{}
+	}()
+
+	assert.NoError(t, CreateUsers(&pipeline.Context{}))
+	assert.Len(t, mocks.CommandExecutorGot, 0)
+}
+
 // ----- Private helper tests -----
 
 func TestUserAdd(t *testing.T) {
@@ -290,7 +368,7 @@ func TestUserAdd(t *testing.T) {
 		mocks.CommandExecutorGot = []string{}
 	}()
 
-	u := &User{
+	u := &config.User{
 		Username: "testuser",
 		Homepath: "/home/testuser",
 	}
@@ -312,7 +390,7 @@ func TestUserAddDefaultsHomepath(t *testing.T) {
 		mocks.CommandExecutorGot = []string{}
 	}()
 
-	u := &User{
+	u := &config.User{
 		Username: "testuser",
 		Homepath: "",
 	}
@@ -337,7 +415,7 @@ func TestUserAddError(t *testing.T) {
 		mocks.ReturnError = false
 	}()
 
-	u := &User{
+	u := &config.User{
 		Username: "testuser",
 		Homepath: "/home/testuser",
 	}

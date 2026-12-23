@@ -3,11 +3,11 @@ package pipeline
 import (
 	"fmt"
 
-	"github.com/october-os/october-installer/pkg/json_parser"
+	"github.com/october-os/october-installer/pkg/config"
 )
 
 type Context struct {
-	Config json_parser.Installation
+	Config config.Installation
 }
 
 type Step struct {
