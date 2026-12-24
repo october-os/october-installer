@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/october-os/october-installer/pkg/arch_chroot"
+	"github.com/october-os/october-installer/pkg/pipeline"
 )
 
 const espMountPoint string = "/boot"
@@ -19,7 +20,7 @@ const bootloaderId string = "GRUB"
 //
 // Can return error types:
 //   - GrubError
-func InstallGrub() error {
+func InstallGrub(_ *pipeline.Context) error {
 	if err := grubInstall(); err != nil {
 		return GrubError{err: err}
 	}

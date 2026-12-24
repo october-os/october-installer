@@ -4,6 +4,8 @@ import (
 	"errors"
 	"os"
 	"unicode"
+
+	"github.com/october-os/october-installer/pkg/pipeline"
 )
 
 // hostnameFilePath is the absolute path to the
@@ -15,8 +17,8 @@ var hostnameFilePath string = "/mnt/etc/hostname"
 //
 // Can return errors of types:
 //   - HostnameError
-func SetHostname(hostname string) error {
-	err := os.WriteFile(hostnameFilePath, []byte(hostname), 0644)
+func SetHostname(ctx *pipeline.Context) error {
+	err := os.WriteFile(hostnameFilePath, []byte(ctx.Config.Hostname), 0644)
 	if err != nil {
 		return HostnameError{err: err}
 	}

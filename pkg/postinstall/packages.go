@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/october-os/october-installer/pkg/arch_chroot"
+	"github.com/october-os/october-installer/pkg/config"
 )
 
 // pkg represents a package.
@@ -15,18 +16,9 @@ type pkg struct {
 	name string
 }
 
-// ExtraPackages represents the extra packages to be installed on the system.
-// They can come from either:
-// - the official Arch Linux repositories
-// - the Arch User Repository (AUR)
-type ExtraPackages struct {
-	OfficialRepositories []string `json:"officialRepositories"`
-	AUR                  []string `json:"aur"`
-}
-
-// Validate validates the attributes of an ExtraPackages struct
+// ValidateExtraPackages validates the attributes of an ExtraPackages struct
 // Returns a PostInstallError if validation fails
-func (e *ExtraPackages) Validate() error {
+func ValidateExtraPackages(e config.ExtraPackages) error {
 	whiteSpaceError := PostInstallError{err: errors.New("Extra packages validation: error=white space detected in a package's name")}
 	for _, p := range e.OfficialRepositories {
 		if strings.Contains(p, " ") {

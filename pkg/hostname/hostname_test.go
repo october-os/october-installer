@@ -4,6 +4,8 @@ import (
 	"os"
 	"testing"
 
+	"github.com/october-os/october-installer/pkg/config"
+	"github.com/october-os/october-installer/pkg/pipeline"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -72,7 +74,8 @@ func TestSetHostname(t *testing.T) {
 		hostnameFilePath = originalFilePath
 	}()
 
-	err := SetHostname(hostname)
+	ctx := &pipeline.Context{Config: config.Installation{Hostname: hostname}}
+	err := SetHostname(ctx)
 
 	got, _ := os.ReadFile(tempFile.Name())
 

@@ -5,6 +5,8 @@ import (
 	"os"
 	"testing"
 
+	"github.com/october-os/october-installer/pkg/config"
+	"github.com/october-os/october-installer/pkg/pipeline"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -69,7 +71,8 @@ func TestSetMirrorValidList(t *testing.T) {
 
 	country := []string{"France", "Canada"}
 
-	err := SetMirrorList(country)
+	ctx := &pipeline.Context{Config: config.Installation{MirrorCountries: country}}
+	err := SetMirrorList(ctx)
 
 	assert.NoError(t, err)
 	assert.NotNil(t, mirrorMap[country[0]], "France mirrors should be in the mirror map")

@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"os"
 	"strings"
+
+	"github.com/october-os/october-installer/pkg/pipeline"
 )
 
 // Absolute path to the mirrorlist file.
@@ -16,11 +18,11 @@ var MirrorlistFile string = "/etc/pacman.d/mirrorlist"
 var mirrorMap map[string][]string = nil
 
 // Sets the mirrorlist file with only the servers for the
-// given countries and removes all the unused ones.
+// countries in the installation config and removes all the unused ones.
 //
 // Can return error types:
 //   - MirrorListError
-func SetMirrorList(countries []string) error {
+func SetMirrorList(ctx *pipeline.Context) error {
 	if mirrorMap == nil {
 		err := getMirrors()
 		if err != nil {
@@ -30,7 +32,7 @@ func SetMirrorList(countries []string) error {
 		}
 	}
 
-	if err := saveMirrorlist(countries, mirrorMap); err != nil {
+	if err := saveMirrorlist(ctx.Config.MirrorCountries, mirrorMap); err != nil {
 		return MirrorListError{
 			err: err,
 		}

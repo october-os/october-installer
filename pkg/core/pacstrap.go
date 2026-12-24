@@ -1,6 +1,7 @@
 package core
 
 import (
+	"github.com/october-os/october-installer/pkg/pipeline"
 	"github.com/october-os/october-installer/pkg/utils"
 )
 
@@ -20,7 +21,7 @@ const baseLinuxFirmware string = "linux-firmware"
 //
 // Can return errors of type:
 //   - CoreInstallError
-func InstallBasicInstallation() error {
+func InstallBasicInstallation(_ *pipeline.Context) error {
 	cpuMicrocode, err := getCpuMicroCode()
 	if err != nil {
 		return CoreInstallError{

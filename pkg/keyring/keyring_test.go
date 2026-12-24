@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/october-os/october-installer/pkg/mocks"
+	"github.com/october-os/october-installer/pkg/pipeline"
 	"github.com/october-os/october-installer/pkg/utils"
 	"github.com/stretchr/testify/assert"
 )
@@ -17,7 +18,7 @@ func TestUpdatingKeyring(t *testing.T) {
 
 	expectedCommand := "/usr/bin/pacman -Sy --noconfirm archlinux-keyring"
 
-	err := UpdateKeyRing()
+	err := UpdateKeyRing(&pipeline.Context{})
 
 	assert.NoError(t, err)
 	assert.Len(t, mocks.CommandExecutorGot, 1, "No command ran during the test")
@@ -32,7 +33,7 @@ func TestUpdatingKeyringWithError(t *testing.T) {
 		mocks.ReturnError = false
 	}()
 
-	err := UpdateKeyRing()
+	err := UpdateKeyRing(&pipeline.Context{})
 
 	assert.Error(t, err)
 	assert.ErrorAs(t, err, &KeyringUpdateError{}, "Error should be of type KeyringUpdateError")

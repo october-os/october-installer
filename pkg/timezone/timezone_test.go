@@ -5,7 +5,9 @@ import (
 	"testing"
 
 	"github.com/october-os/october-installer/pkg/arch_chroot"
+	"github.com/october-os/october-installer/pkg/config"
 	"github.com/october-os/october-installer/pkg/mocks"
+	"github.com/october-os/october-installer/pkg/pipeline"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -17,8 +19,8 @@ func TestSetTime(t *testing.T) {
 		mocks.CommandExecutorGot = []string{}
 	}()
 
-	timezone := "America/Montreal"
-	err := SetTime(timezone)
+	ctx := &pipeline.Context{Config: config.Installation{Timezone: "America/Montreal"}}
+	err := SetTime(ctx)
 
 	assert.Nil(t, err)
 	assert.Len(t, mocks.CommandExecutorGot, 1)
@@ -38,8 +40,8 @@ func TestSetTimeError(t *testing.T) {
 		mocks.ReturnError = false
 	}()
 
-	timezone := "America/Laval"
-	err := SetTime(timezone)
+	ctx := &pipeline.Context{Config: config.Installation{Timezone: "America/Laval"}}
+	err := SetTime(ctx)
 
 	assert.NotNil(t, err)
 }
@@ -52,7 +54,7 @@ func TestSetHwClock(t *testing.T) {
 		mocks.CommandExecutorGot = []string{}
 	}()
 
-	err := SetHwClock()
+	err := SetHwClock(&pipeline.Context{})
 	assert.Nil(t, err)
 	assert.Len(t, mocks.CommandExecutorGot, 1)
 	assert.Equal(
@@ -71,7 +73,7 @@ func TestSetHwClockError(t *testing.T) {
 		mocks.ReturnError = false
 	}()
 
-	err := SetHwClock()
+	err := SetHwClock(&pipeline.Context{})
 	assert.NotNil(t, err)
 }
 

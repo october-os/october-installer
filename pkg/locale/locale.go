@@ -6,6 +6,7 @@ import (
 	"os"
 
 	"github.com/october-os/october-installer/pkg/arch_chroot"
+	"github.com/october-os/october-installer/pkg/pipeline"
 )
 
 // Absolute file path to locale.gen
@@ -16,12 +17,14 @@ var localeOutput string = "/etc/locale.conf"
 
 // GenerateLocales uncomment and sets up the locales.
 //
-// The given locale must be in UTF-8 and in the same
+// The locale from the installation config must be in UTF-8 and in the same
 // format as it is inside /etc/locale.gen before the space.
 //
 // Can return error types:
 //   - LocaleError
-func GenerateLocales(locale string) error {
+func GenerateLocales(ctx *pipeline.Context) error {
+	locale := ctx.Config.Locale
+
 	sedCmd := fmt.Sprintf("sed -i 's/#%s UTF-8/%s UTF-8/' %s", locale, locale, filepath)
 	localeConfCmd := fmt.Sprintf("echo LANG=%s > %s", locale, localeOutput)
 	localegenCmd := "locale-gen"
