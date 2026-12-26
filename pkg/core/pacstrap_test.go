@@ -10,7 +10,7 @@ import (
 )
 
 func TestInstallBasicInstallationValidCpu(t *testing.T) {
-	want := fmt.Sprintf("/usr/bin/pacstrap -K /mnt base linux linux-firmware %s", amdMicrocode)
+	want := fmt.Sprintf("pacstrap -K /mnt base linux linux-firmware %s", amdMicrocode)
 	cpuid.CPU.VendorID = cpuid.AMD
 	normalCommandExecutor := commandExecutor
 	defer func() {

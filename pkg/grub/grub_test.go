@@ -135,5 +135,5 @@ func TestSetUpOsProberError(t *testing.T) {
 }
 
 func grubChrootCommandBuilder(command string) string {
-	return fmt.Sprintf("/usr/bin/arch-chroot /mnt /bin/bash -c %s", command)
+	return fmt.Sprintf("arch-chroot /mnt /bin/bash -c %s", command)
 }

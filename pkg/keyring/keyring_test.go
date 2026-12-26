@@ -15,7 +15,7 @@ func TestUpdatingKeyring(t *testing.T) {
 		mocks.CommandExecutorGot = []string{}
 	}()
 
-	expectedCommand := "/usr/bin/pacman -Sy --noconfirm archlinux-keyring"
+	expectedCommand := "pacman -Sy --noconfirm archlinux-keyring"
 
 	err := UpdateKeyRing()
 
