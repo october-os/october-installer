@@ -4,6 +4,8 @@ import (
 	"errors"
 	"io"
 	"os/exec"
+	"path/filepath"
+	"strings"
 
 	"github.com/october-os/october-installer/pkg/utils"
 )
@@ -28,7 +30,7 @@ type CommandExecutorMock struct {
 // Run is a mock method that appends a new command to
 // CommandExecutorGot.
 func (mock CommandExecutorMock) Run() error {
-	CommandExecutorGot = append(CommandExecutorGot, mock.String())
+	CommandExecutorGot = append(CommandExecutorGot, baseCmd(mock.String()))
 
 	if ReturnError {
 		return errors.New("mock error")
@@ -39,7 +41,7 @@ func (mock CommandExecutorMock) Run() error {
 // Output fakes Output() method run and appends
 // the command in CommandExecutorGot.
 func (mock CommandExecutorMock) Output() ([]byte, error) {
-	CommandExecutorGot = append(CommandExecutorGot, mock.String())
+	CommandExecutorGot = append(CommandExecutorGot, baseCmd(mock.String()))
 
 	if ReturnError {
 		return nil, errors.New("mock error")
@@ -59,4 +61,11 @@ func NewCommandExecutorMock(command string, args ...string) utils.ICommandExecut
 	return CommandExecutorMock{
 		Cmd: execCmd,
 	}
+}
+
+// baseCmd normalizes the given command by stripping the PATH resolution if it is present.
+// This means `/usr/bin/pacstrap ...` can be asserted as `pacstrap ...`.
+func baseCmd(cmd string) string {
+	bin, args, _ := strings.Cut(cmd, " ")
+	return strings.TrimSuffix(filepath.Base(bin)+" "+args, " ")
 }

@@ -11,9 +11,9 @@ import (
 )
 
 // archChrootCommandBuilder wraps a command in the chroot prefix, matching what
-// utils.NewCommandExecutor produces when run through CommandExecutorMock.String().
+// CommandExecutorMock records after normalization.
 func archChrootCommandBuilder(command string) string {
-	return fmt.Sprintf("/usr/bin/arch-chroot /mnt /bin/bash -c %s", command)
+	return fmt.Sprintf("arch-chroot /mnt /bin/bash -c %s", command)
 }
 
 // ----- Validate tests (no mocking needed) -----

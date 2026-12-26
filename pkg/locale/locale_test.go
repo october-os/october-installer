@@ -91,5 +91,5 @@ func TestGenerateLocalesError(t *testing.T) {
 }
 
 func archChrootCommandBuilder(command string) string {
-	return fmt.Sprintf("/usr/bin/arch-chroot /mnt /bin/bash -c %s", command)
+	return fmt.Sprintf("arch-chroot /mnt /bin/bash -c %s", command)
 }

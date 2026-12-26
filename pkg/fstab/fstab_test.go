@@ -9,7 +9,7 @@ import (
 )
 
 func TestGenerateFstab(t *testing.T) {
-	want := "/usr/bin/genfstab -U /mnt"
+	want := "genfstab -U /mnt"
 	fileContentWant := "testing"
 
 	tempDir := t.TempDir()
