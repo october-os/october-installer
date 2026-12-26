@@ -21,11 +21,20 @@ import (
 	"github.com/october-os/october-installer/pkg/user"
 )
 
+const currentVersion = "1.2.4"
+
 func main() {
+	version := flag.Bool("version", false, "See version of the installer")
 	json := flag.String("json-raw", "", "Installation configuration as JSON")
 	jsonFile := flag.String("json", "", "Path to installation configuration JSON file")
 
 	flag.Parse()
+
+	if *version {
+		fmt.Printf("October Linux Installer %s\n", currentVersion)
+		fmt.Println("\nWritten by Arianne and Elliott Fournier-Robert")
+		return
+	}
 
 	fmt.Println("Parsing JSON configuration...")
 	installationConfig, err := getInstallConfiguration(json, jsonFile)
