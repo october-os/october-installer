@@ -63,6 +63,8 @@ func NewCommandExecutorMock(command string, args ...string) utils.ICommandExecut
 	}
 }
 
+// baseCmd normalizes the given command by stripping the PATH resolution if it is present.
+// This means `/usr/bin/pacstrap ...` can be asserted as `pacstrap ...`.
 func baseCmd(cmd string) string {
 	bin, args, _ := strings.Cut(cmd, " ")
 	return strings.TrimSuffix(filepath.Base(bin)+" "+args, " ")
